@@ -106,8 +106,11 @@ function stepVehicle(car, body, input, ground, dt) {
   car.shiftTimer = Math.max(0, car.shiftTimer - dt);
   if (car.auto && car.gear > 0 && !car.shiftTimer) {
     const groundRpm = Math.abs(speed) / s.radius[1] * s.gears[car.gear - 1] * s.final * 9.549;
-    if (groundRpm > s.redline - 400 && car.gear < s.gears.length) { shift(car, car.gear + 1); car.shiftTimer = 0.25; }
-    else if (car.gear > 1 && groundRpm * s.gears[car.gear - 2] / s.gears[car.gear - 1] < s.redline * 0.62) { shift(car, car.gear - 1); car.shiftTimer = 0.25; }
+    /* shift points follow the pedals; the gap between the two stops gear hunting */
+    const up = Math.min(s.redline - 400, s.redline * (0.55 + 0.4 * input.throttle));
+    const down = input.brake > 0.1 ? s.redline * 0.5 : up * 0.6;
+    if (groundRpm > up && input.throttle > 0.05 && input.brake < 0.1 && car.gear < s.gears.length) { shift(car, car.gear + 1); car.shiftTimer = 0.45; }
+    else if (car.gear > 1 && groundRpm * s.gears[car.gear - 2] / s.gears[car.gear - 1] < down) { shift(car, car.gear - 1); car.shiftTimer = 0.3; }
   }
   let engine = 0;
   if (car.gear !== 0 && !car.shiftTimer) {
