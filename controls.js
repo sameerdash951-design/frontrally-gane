@@ -25,6 +25,16 @@ function createControls() {
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
     w.addEventListener(type, e => { if (e.pointerId === wheel.id) wheel.id = null; });
 
+  /* if steering-wheel.png is in the game folder it replaces the drawn wheel, otherwise nothing changes */
+  let picture = null;
+  const image = new Image();
+  image.onload = () => {
+    picture = image; image.alt = ''; image.draggable = false;
+    image.style.cssText = 'width:100%;height:100%;object-fit:contain;pointer-events:none';
+    w.replaceChildren(image);
+  };
+  image.src = new URL('./steering-wheel.png', import.meta.url).href;
+
   const releases = [];
   for (const name of ['gas', 'brake', 'hand']) {
     const el = $(name), ids = new Set();
@@ -49,7 +59,8 @@ function createControls() {
       input.throttle = held.gas || keys.KeyW || keys.ArrowUp ? 1 : 0;
       input.brake = held.brake || keys.KeyS || keys.ArrowDown ? 1 : 0;
       input.handbrake = !!(held.hand || keys.Space);
-      $('wheelg').setAttribute('transform', `rotate(${(wheel.angle * 57.3).toFixed(1)})`);
+      if (picture) picture.style.transform = `rotate(${(wheel.angle * 57.3).toFixed(1)}deg)`;
+      else $('wheelg').setAttribute('transform', `rotate(${(wheel.angle * 57.3).toFixed(1)})`);
       return input;
     }
   };

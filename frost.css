@@ -1,0 +1,25 @@
+/* frost.css: frosted glass surfaces, the instrument cluster and the damage bar. Loaded last. */
+:root{--frost:rgba(190,212,245,.13);--edge:rgba(255,255,255,.28);--blur:blur(10px) saturate(150%)}
+#pedals button,#top button,#quick button,#items,#racebar,#board,#map,#results,#page,#garage .sheet,#dash#dash,body.cockpit #dash#dash,#dmgbar{
+ background:var(--frost);border:1px solid var(--edge);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 #ffffff26,0 4px 14px #0004}
+#pedals button,#top button,#racebar,#board{text-shadow:0 1px 3px #000a}
+#pedals button.on{background:#ff4d2ecc}
+#items,#results,#page,#garage .sheet{background:rgba(22,32,50,.55)}
+/* phones that are struggling get plain translucent panels instead of blur */
+body.lowgfx *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+#dash#dash,body.cockpit #dash#dash{left:auto;transform:none;top:auto;bottom:8px;right:calc(max(10px,env(safe-area-inset-right,0px)) + 190px);
+ width:clamp(104px,44vh,176px)!important;height:auto;aspect-ratio:1;padding:0!important;border-radius:50%;box-sizing:border-box;font-size:0}
+#dash#dash{background:radial-gradient(closest-side,#0a1322b8 68%,#0a132266 100%)}
+#dash>:not(#speedo){display:none!important}
+#speedo{display:block;width:100%;height:100%}
+#dash.reverse{border-color:#ffb020}
+@media (max-height:340px){#dash#dash,body.cockpit #dash#dash{right:calc(max(10px,env(safe-area-inset-right,0px)) + 144px);bottom:5px}}
+
+#health{display:none}
+#dmgbar{position:fixed;left:calc(env(safe-area-inset-left,0px) + 3px);top:50%;transform:translateY(-18%);width:7px;height:32vh;border-radius:5px;display:flex;align-items:flex-end;overflow:hidden;pointer-events:none;box-sizing:border-box}
+#dmgbar i{display:block;width:100%;height:0;background:#4be08a;transition:height .3s,background .3s}
+body.menu #dmgbar{display:none}
+
+/* keeps the ABS, TC and ESC lights clear of the steering wheel on short screens */
+@media (max-height:340px){#info{left:100px;top:44px}}

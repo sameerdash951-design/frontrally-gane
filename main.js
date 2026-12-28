@@ -14,6 +14,8 @@ import { createControls } from './controls.js';
 import { disposeModel, loadCar, cockpit } from './car/vehicleModels.js';
 import { $, say } from './ui.js';
 import { fetchAsset, createLoadingScreen } from './loader.js';
+import { createDrive } from './drive.js';
+import { createSpeedo } from './speedo.js';
 
 /* main.js: fixed 120 Hz physics, interpolated rendering, HUD and model loading. */
 
@@ -37,13 +39,14 @@ async function main() {
   const track = createTrack(), race = createRace(track);
   const { renderer, scene, camera, follow, lowerQuality, setQuality } = createRenderer($('gl'), physics, track);
   const car = createVehicle(spec), view = createCamera(camera), controls = createControls();
+  const drive = createDrive(), speedo = createSpeedo($('speedo'), spec.redline);
   const root = new THREE.Group(); scene.add(root);
   let visual = null, buffer = null, flipped = false, audio = null, muted = false, shake = 0, hitWait = 0, surface = 'Tarmac';
   car.damage = createDamage();
   const smoke = createSmoke(scene);
   let preset = 'High';
   try { preset = localStorage.getItem('frostline.quality') || 'High'; } catch (_) { }
-  const useQuality = name => { preset = name; setQuality(name); $('quality').textContent = 'Graphics: ' + name; try { localStorage.setItem('frostline.quality', name); } catch (_) { } };
+  const useQuality = name => { preset = name; setQuality(name); $('quality').textContent = 'Graphics: ' + name; document.body.classList.toggle('lowgfx', name === 'Low'); try { localStorage.setItem('frostline.quality', name); } catch (_) { } };
   useQuality(preset);
   $('quality').onclick = () => { const q = ['Low', 'Medium', 'High', 'Ultra']; useQuality(q[(q.indexOf(preset) + 1) % 4]); };
   const garage = createGarage($('gl'), () => visual);
@@ -195,10 +198,13 @@ async function main() {
     const dt = Math.min(0.1, Math.max(0.001, (time - last) / 1000)); last = time;
     const controlsNow = controls.read(dt);
     /* the car is held on the grid during the countdown */
-    const input = race.state === 'countdown' || garage.active ? { steer: controlsNow.steer, throttle: 0, brake: 1, handbrake: true } : controlsNow;
+    const held = race.state === 'countdown' || garage.active;
+    const input = held ? { steer: controlsNow.steer, throttle: 0, brake: 1, handbrake: true } : controlsNow;
+    let pedals = input;                                  // what the car actually receives
     acc = Math.min(acc + dt, 0.1);
     while (acc >= DT) {
-      stepVehicle(car, physics.body, input, physics.ground, DT);
+      pedals = held ? input : drive(car, input, DT);
+      stepVehicle(car, physics.body, pedals, physics.ground, DT);
       const before = physics.body.linvel();
       const bx = before.x, by = before.y, bz = before.z;
       {
@@ -242,7 +248,8 @@ async function main() {
     shake *= Math.exp(-dt * 6);
     camera.position.x += (Math.random() - 0.5) * shake * 0.3; camera.position.y += (Math.random() - 0.5) * shake * 0.3;
     for (const w of car.wheels) if (w.contact) { const g = physics.ground(w.mountW, [0, -1, 0], 2); if (g) surface = g.name; break; }
-    audio?.update(car, input, surface, dt);
+    audio?.update(car, pedals, surface, dt);
+    speedo.update(car.speed, car.rpm, car.gear, dt);
     smoke.update(car.damage.engine, root, dt);
     follow(root, spec.comHeight);
     /* drop resolution if the phone cannot keep up */
@@ -265,9 +272,11 @@ async function main() {
       $('racebar').hidden = race.state === 'free';
       $('racebar').textContent = (rivals.cars.length ? `P${place()}/${rivals.cars.length + 1} · ` : '') + `Lap ${race.lap}/${race.laps} · ${clockText(race.time)}` + (best ? ` · Best lap ${clockText(best)}` : '');
       car.wheels.forEach((w, i) => $('sus' + i).style.height = Math.round(Math.max(0, Math.min(1, w.comp / spec.travel)) * 100) + '%');
-      const d = car.damage, pct = v => Math.round((1 - v) * 100) + '%';
-      $('health').textContent = d.front + d.rear + d.left + d.right === 0 ? 'No damage' :
-        `Condition: front ${pct(d.front)} · Rear ${pct(d.rear)} · Sides ${pct(Math.max(d.left, d.right))}` + (d.mode === 2 ? ` · Engine ${pct(d.engine)}` : '');
+      const d = car.damage, worst = Math.round(Math.max(d.front, d.rear, d.left, d.right, d.engine) * 100), level = $('dmgbar').firstElementChild;
+      level.style.height = worst + '%';
+      level.style.background = worst < 30 ? '#4be08a' : worst < 65 ? '#ffc23c' : '#ff3b30';
+      $('dmgbar').setAttribute('aria-valuenow', worst);
+      $('dash').classList.toggle('reverse', car.gear < 0);
       for (const k of ['abs', 'tc', 'esc']) $(k).classList.toggle('lit', car.active[k]);
     }
   });
