@@ -1,0 +1,59 @@
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1424;color:#eef5ff;font:600 15px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:#eef5ff;background:#081020aa;border:1px solid #bed7ff44;border-radius:8px;padding:6px 10px;touch-action:none}
+button.on{background:#ff5a2c}
+.panel{position:fixed;background:#081020aa;border:1px solid #bed7ff44;border-radius:8px;padding:5px 9px;pointer-events:none}
+#info{left:max(8px,env(safe-area-inset-left));top:8px}
+#top{position:fixed;right:max(8px,env(safe-area-inset-right));top:8px;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
+#sus{display:grid;grid-template-columns:14px 14px;gap:4px;margin-top:4px}
+#sus span{height:28px;background:#fff2;display:flex;align-items:flex-end}#sus i{width:100%;background:#7fd4ff}
+#aidlights span{opacity:.3;margin-right:6px}#aidlights .lit{opacity:1;color:#ffc23c}
+#dash{left:50%;transform:translateX(-50%);bottom:8px;text-align:center;width:150px}
+#spd{font-size:34px}#gear{font-size:40px;margin-left:12px}
+#track{height:5px;background:#fff2}#bar{height:100%;width:0;background:#ff5a2c}
+#quick{display:flex;gap:5px}
+#map{position:fixed;right:max(8px,env(safe-area-inset-right));top:46px;width:110px;height:110px;background:#08102077;border-radius:8px;pointer-events:none}
+#racebar{left:50%;transform:translateX(-50%);top:24px;white-space:nowrap}
+#results{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#081020ee;border:1px solid #bed7ff44;border-radius:10px;padding:12px 22px;text-align:center;z-index:4;display:flex;flex-direction:column;gap:7px}
+#results h2{margin:0}
+body.cockpit #dash{bottom:auto;top:46px;display:flex;gap:8px;align-items:center;justify-content:center;width:auto;white-space:nowrap;font-size:12px}
+body.cockpit #dash #track{display:none}body.cockpit #spd{font-size:20px}body.cockpit #gear{font-size:22px;margin:0}
+body.cockpit #msg{top:80px}
+body.cockpit #credit{top:auto;bottom:2px}
+#garage{position:fixed;inset:0;pointer-events:none;z-index:4}#garage button{pointer-events:auto;touch-action:manipulation}
+#garage .head{padding:8px 12px;display:flex;justify-content:space-between;align-items:center;text-shadow:0 1px 4px #000}
+#garage .sheet{position:absolute;left:0;right:0;bottom:0;max-height:42%;overflow-y:auto;background:#081020d9;padding:6px 12px;pointer-events:auto}
+#garage .sheet div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}#garage b{width:64px}#garage .sw{width:30px;height:26px}
+body.garage>:not(canvas#gl):not(#garage):not(#turn):not(script){display:none!important}
+#board{left:max(8px,env(safe-area-inset-left));top:112px;font-size:12px;white-space:pre}
+@media (max-height:340px){#board{top:58px}}
+body.cockpit #board{display:none}
+#msg{position:fixed;left:15%;right:15%;top:56px;text-align:center;color:#ffd27a;text-shadow:0 1px 5px #000;font-size:18px;pointer-events:none}
+#wheelbox{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:12px;width:min(164px,42vh);aspect-ratio:1;touch-action:none}
+#wheelbox svg{width:100%;height:100%;pointer-events:none}
+#pedals{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:10px;display:grid;grid-template-columns:repeat(2,84px);grid-template-rows:48px 48px 62px;gap:7px}
+#up{grid-area:1/2}#down{grid-area:1/1}#hand{grid-area:2/1}#gas{grid-area:2/2/4/3}#brake{grid-area:3/1}
+.screen{position:fixed;inset:0;background:#0b1424;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;z-index:5;font-size:18px}
+#turn{display:none;z-index:6}
+#top{z-index:3;flex-direction:column;align-items:flex-end;max-height:calc(100% - 16px)}
+#items{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:420px;overflow:auto;padding:6px;background:#081020f2;border-radius:8px}
+/* short screens, such as a page shown under an app's own bars */
+@media (max-height:340px){
+ button{padding:3px 8px;font-size:13px}
+ #info{font-size:12px;padding:3px 7px;max-width:150px}
+ #sus{display:none}
+ #dash{width:118px;bottom:4px;padding:1px 6px;font-size:11px}#spd{font-size:22px}#gear{font-size:24px;margin-left:8px}
+ #wheelbox{width:min(132px,52vh);bottom:6px}
+ #pedals{grid-template-columns:repeat(2,66px);grid-template-rows:34px 34px 46px;gap:5px;bottom:6px}
+ #credit{top:6px;bottom:auto;left:170px;right:80px;font-size:9px}
+ #msg{top:56px;font-size:15px}
+ #credit{right:215px}
+ #map{top:36px;width:58px;height:58px}
+ #racebar{top:22px;font-size:11px;padding:1px 6px}
+}
+#credit{position:fixed;left:200px;right:210px;bottom:112px;text-align:center;font-size:11px;opacity:.65;pointer-events:none}#credit a{color:inherit;pointer-events:auto}
+@media (orientation:portrait){#turn{display:flex}}
