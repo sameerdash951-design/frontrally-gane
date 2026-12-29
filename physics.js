@@ -43,14 +43,15 @@ async function createPhysics(spec) {
   }
 
   /* another car with the same mass, shape and ground sensing as the player's */
-  function addCar() {
+  function addCar(other = spec) {
+    const [w, h, l] = other.size;
     const b = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setCanSleep(false).setCcdEnabled(true));
-    b.setAdditionalMassProperties(spec.mass, { x: 0, y: 0, z: 0 }, { x: spec.inertia[0], y: spec.inertia[1], z: spec.inertia[2] }, { x: 0, y: 0, z: 0, w: 1 }, true);
+    b.setAdditionalMassProperties(other.mass, { x: 0, y: 0, z: 0 }, { x: other.inertia[0], y: other.inertia[1], z: other.inertia[2] }, { x: 0, y: 0, z: 0, w: 1 }, true);
     world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, l / 2).setTranslation(0, 0.12, 0.2).setDensity(0).setFriction(0.3).setRestitution(0.15), b);
     return {
       body: b,
       ground: (o, d, max) => ground(o, d, max, b),
-      reset: pose => reset(pose, b)
+      reset: pose => { reset(pose, b); b.setTranslation({ x: pose.x, y: other.comHeight + 0.05, z: pose.z }, true); }
     };
   }
 
