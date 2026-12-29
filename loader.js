@@ -12,7 +12,9 @@ async function fetchAsset(url, onProgress) {
     if (done) break;
     chunks.push(value); got += value.length; onProgress(got, total);
   }
-  return new Blob(chunks).arrayBuffer();
+  const data = new Blob(chunks), head = new Uint8Array(await data.slice(0, 2).arrayBuffer());
+  if (head[0] === 0x1f && head[1] === 0x8b) return new Response(data.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return data.arrayBuffer();
 }
 function createLoadingScreen() {
   const el = document.createElement('div'), text = document.createElement('p'), bar = document.createElement('progress');
@@ -21,7 +23,7 @@ function createLoadingScreen() {
   return {
     progress(got, total) {
       if (total) bar.value = Math.min(1, got / total);
-      text.textContent = `Loading Porsche 911 GT3 RS: ${(got / 1048576).toFixed(1)} MB`;
+      text.textContent = `Loading car: ${(got / 1048576).toFixed(1)} MB`;
     },
     fail(message) {
       text.textContent = message; bar.remove();

@@ -33,7 +33,9 @@ async function loadCar(buffer, spec, flip = false) {
   let size = bounds().getSize(new THREE.Vector3());
   if (size.x > size.z) model.rotation.y = Math.PI / 2;            // length should run along z
   if (flip) model.rotation.y += Math.PI;
+  model.scale.multiplyScalar(spec.size[2] / bounds().getSize(new THREE.Vector3()).z);   // real length first: files use different units
   holder.updateMatrixWorld(true);
+  if (spec.paint) model.traverse(o => { const m = o.material; if (o.isMesh && spec.paint.test(m.name) && !/carpaint/.test(m.name)) m.name = 'carpaint ' + m.name; });
   upgradePaint(model);
 
   const meshes = [];

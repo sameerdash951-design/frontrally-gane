@@ -3,23 +3,33 @@ import { seed, noise } from '../renderer.js';
 
 /* vehicleAudio.js: flat-six sound built in code (no recordings). Four engine loops at different
    revs are crossfaded and pitched, so the tone changes across the range. */
-const LOOP_RPM = [1500, 3500, 5800, 8200];
+/* one voice per engine: pitch of the exhaust pulses, how uneven the firing is, filtering and extras */
+const VOICES = {
+  flat6: { cyl: 6, redline: 9000, body: 115, mid: [380, 260], top: [1150, 900, 0.25], hiss: 0.18, decay: 1,
+    uneven: [1, 0.82, 0.93, 0.78, 0.97, 0.86], tone: [900, 0.35, 4200], vol: 1, pops: 6, shift: 0.6, turbo: 0 },
+  v12: { cyl: 12, redline: 8700, body: 170, mid: [620, 420], top: [1900, 1500, 0.45], hiss: 0.08, decay: 1.25,
+    uneven: [1, 0.96, 0.98, 0.95, 0.99, 0.97], tone: [1400, 0.55, 5500], vol: 1.05, pops: 9, shift: 1.1, turbo: 0 },
+  tt6: { cyl: 6, redline: 6000, body: 68, mid: [190, 120], top: [620, 300, 0.12], hiss: 0.22, decay: 0.6,
+    uneven: [1, 0.7, 0.9, 0.66, 0.95, 0.74], tone: [420, 0.22, 2200], vol: 1.15, pops: 0, shift: 0.25, turbo: 1 }
+};
+const voice = () => VOICES[{ 'Aventador SVJ': 'v12', 'F-150 Raptor': 'tt6' }[globalThis.frostCar?.name] || 'flat6'];
+const loopRevs = v => [0.17, 0.39, 0.64, 0.91].map(f => Math.round(f * v.redline));
 
-function engineLoop(rpm, rate) {
-  const firing = rpm / 20;                                  // 3 firings per revolution
-  const cycles = Math.max(6, Math.round(firing * 0.6 / 3) * 3);
+function engineLoop(rpm, rate, v = voice()) {
+  const firing = rpm * v.cyl / 120;
+  const cycles = Math.max(6, Math.round(firing * 0.6 / 6) * 6);
   const n = Math.round(cycles / firing * rate), data = new Float32Array(n);
-  const uneven = [1, 0.82, 0.93, 0.78, 0.97, 0.86];         // cylinder to cylinder difference
+  const uneven = v.uneven;                                  // cylinder to cylinder difference
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 * 2 - 1;
-  const high = rpm / 8200;
+  const high = rpm / v.redline;
   for (let c = 0; c < cycles; c++) {
     const start = Math.round(c * n / cycles), a = uneven[c % 6], len = Math.round(rate * 0.028);
     for (let i = 0; i < len; i++) {
       const t = i / rate;
-      data[(start + i) % n] += a * (Math.sin(2 * Math.PI * 115 * t) * Math.exp(-t * 150)
-        + 0.55 * Math.sin(2 * Math.PI * (380 + 260 * high) * t) * Math.exp(-t * 230)
-        + (0.2 + 0.3 * high) * Math.sin(2 * Math.PI * (1150 + 900 * high) * t) * Math.exp(-t * 420)
-        + 0.18 * rnd() * Math.exp(-t * 300));
+      data[(start + i) % n] += a * (Math.sin(2 * Math.PI * v.body * t) * Math.exp(-t * 150 * v.decay)
+        + 0.55 * Math.sin(2 * Math.PI * (v.mid[0] + v.mid[1] * high) * t) * Math.exp(-t * 230 * v.decay)
+        + (v.top[2] + 0.3 * high) * Math.sin(2 * Math.PI * (v.top[0] + v.top[1] * high) * t) * Math.exp(-t * 420 * v.decay)
+        + v.hiss * rnd() * Math.exp(-t * 300));
     }
   }
   let mean = 0, peak = 0; for (const v of data) mean += v / n;
@@ -39,7 +49,10 @@ function createAudio() {
     const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; const g = gain(to); s.connect(g); s.start();
     return { s, g: g.gain };
   };
-  const layers = LOOP_RPM.map(r => loop(engineLoop(r, ctx.sampleRate), tone));
+  const v = voice(), LOOP_RPM = loopRevs(v);
+  const layers = LOOP_RPM.map(r => loop(engineLoop(r, ctx.sampleRate, v), tone));
+  const whistle = ctx.createOscillator(), whistleGain = gain(master); whistle.connect(whistleGain); whistle.start();
+  let boost = 0;
   const noise = new Float32Array(ctx.sampleRate * 2).map(() => Math.random() * 2 - 1);
   const filtered = (type, f, q) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; x.connect(master); const l = loop(noise, x); return { g: l.g, f: x.frequency }; };
   const squeal = filtered('bandpass', 1150, 11), wind = filtered('lowpass', 500, 0.3), snow = filtered('bandpass', 1600, 0.7);
@@ -62,13 +75,18 @@ function createAudio() {
         let w = 1;
         if (rpm < mid && lo) w = Math.max(0, (rpm - lo) / (mid - lo));
         if (rpm > mid && hi) w = Math.max(0, (hi - rpm) / (hi - mid));
-        to(l.g, Math.sqrt(w) * (0.16 + 0.3 * load));
+        to(l.g, Math.sqrt(w) * (0.16 + 0.3 * load) * v.vol);
         to(l.s.playbackRate, rpm / mid, 0.025);
       });
-      to(tone.frequency, 900 + rpm * 0.35 + load * 4200);
-      if (car.gear !== lastGear) { burst('lowpass', 420, 0.1, 0.6); lastGear = car.gear; }
-      if (lastThrottle > 0.5 && input.throttle < 0.1 && rpm > 5000)          // overrun crackle
-        for (let i = 0; i < 6; i++) burst('bandpass', 500 + Math.random() * 900, 0.05, 0.5, 0.06 + i * 0.07 + Math.random() * 0.04);
+      to(tone.frequency, v.tone[0] + rpm * v.tone[1] + load * v.tone[2]);
+      if (v.turbo) {                                        // turbos spool slowly and hiss when you lift off
+        boost += (load * Math.min(1, rpm / 3000) - boost) * Math.min(1, dt * 2.5);
+        to(whistle.frequency, 1500 + boost * 4200); to(whistleGain.gain, boost * boost * 0.05);
+        if (boost > 0.45 && input.throttle < 0.1) { burst('highpass', 2600, 0.4, boost * 0.45); boost = 0; }
+      }
+      if (car.gear !== lastGear) { burst('lowpass', 420, 0.1, v.shift); lastGear = car.gear; }
+      if (lastThrottle > 0.5 && input.throttle < 0.1 && rpm > v.redline * 0.55)          // overrun crackle
+        for (let i = 0; i < v.pops; i++) burst('bandpass', 500 + Math.random() * 900, 0.05, 0.5, 0.06 + i * 0.07 + Math.random() * 0.04);
       lastThrottle = input.throttle;
       const speed = Math.abs(car.speed), slide = Math.max(0, ...car.wheels.map(w => w.contact ? w.slide : 0)) * Math.min(1, speed / 6);
       to(squeal.g, surface === 'Snow' ? 0 : slide * 0.5); to(squeal.f, 950 + speed * 6);
@@ -79,4 +97,4 @@ function createAudio() {
 }
 
 
-export { LOOP_RPM, engineLoop, createAudio };
+export { VOICES, engineLoop, createAudio };
