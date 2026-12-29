@@ -47,6 +47,21 @@ function createRivalDriver(track, i) {
   return r;
 }
 /* rival copy of a model: the original geometry and materials, merged per material to save draw calls */
+const thinner = await import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.21.0/meshopt_simplifier.module.js')
+  .then(async m => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier; }).catch(() => null);
+/* full detail close up, a quarter of the triangles further away */
+function detailLevels(root, skip) {
+  const near = rivalParts(root, skip);
+  if (!thinner) return near;
+  const far = new THREE.Group();
+  for (const m of near.children) {
+    const geo = m.geometry.clone(), index = new Uint32Array(geo.index.array), pos = geo.attributes.position.array;
+    if (index.length > 600) geo.setIndex(new THREE.BufferAttribute(thinner.simplify(index, pos, 3, Math.floor(index.length / 12) * 3, 0.02)[0], 1));
+    const copy = new THREE.Mesh(geo, m.material); copy.castShadow = m.castShadow; copy.receiveShadow = true; far.add(copy);
+  }
+  const lod = new THREE.LOD(); lod.addLevel(near, 0); lod.addLevel(far, 18);
+  return lod;
+}
 function rivalParts(root, skip) {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert(), groups = new Map(), m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
@@ -83,13 +98,13 @@ function rivalParts(root, skip) {
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     geo.setIndex(new THREE.BufferAttribute(index, 1));
-    const mesh = new THREE.Mesh(geo, material); mesh.castShadow = mesh.receiveShadow = true; out.add(mesh);
+    const mesh = new THREE.Mesh(geo, material); geo.computeBoundingSphere(); mesh.receiveShadow = true; mesh.castShadow = geo.boundingSphere.radius > 0.3; out.add(mesh);
   }
   return out;
 }
 function repaint(group, colour) {
-  group.children.forEach(m => {
-    if (!/carpaint/i.test(m.material.name)) return;
+  group.traverse(m => {
+    if (!m.isMesh || !/carpaint/i.test(m.material.name)) return;
     m.material = m.material.clone(); m.material.map = null; m.material.color.set(colour); m.userData.ownPaint = true;
   });
   return group;
@@ -113,7 +128,7 @@ function createRivals(physics, scene, track, spec) {
         lite?.body.traverse(o => o.geometry?.dispose());
         lite?.wheels.forEach(w => w.traverse(o => o.geometry?.dispose()));
         source = visual.body;
-        lite = { body: rivalParts(visual.body), wheels: visual.wheels.map(w => {
+        lite = { body: detailLevels(visual.body), wheels: visual.wheels.map(w => {
           const pivot = new THREE.Group();
           pivot.add(rivalParts(w.spinner), rivalParts(w.pivot, w.spinner));   // turning parts, then callipers
           return pivot;
