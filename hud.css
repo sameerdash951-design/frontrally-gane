@@ -1,0 +1,71 @@
+/* hud.css: the "Racing" layout. Everything is scoped to body.hud2, so "Classic" stays as it was. */
+#arrows,#turnsign,#next,#progress{display:none}
+
+body.hud2 :is(#wheelbox,#dash,#info){display:none!important}
+body.hud2 #map{width:clamp(80px,30vh,130px);height:clamp(80px,30vh,130px);left:max(12px,env(safe-area-inset-left,0px));top:8px}
+
+/* small buttons in a column beside the map */
+body.hud2 #top{left:calc(max(12px,env(safe-area-inset-left,0px)) + clamp(80px,30vh,130px) + 8px);right:auto;top:8px;align-items:flex-start;max-width:none}
+body.hud2 #quick{flex-direction:column;align-items:flex-start;gap:4px}
+body.hud2 #quick button{font-size:12px;padding:3px 9px;min-height:0;border-radius:20px}
+body.hud2 #items{justify-content:flex-start;max-width:min(420px,60vw)}
+
+/* gear, speed and driving aids at the top centre */
+#hudtop{display:none}
+body.hud2 #hudtop{display:grid;position:fixed;left:50%;transform:translateX(-50%);top:6px;grid-template-columns:40px 34px 86px 34px;align-items:center;column-gap:7px;pointer-events:none;text-align:center;text-shadow:0 1px 4px #000c}
+body.hud2.menu #hudtop{display:none}
+body.hud2 #hudtop #progress[hidden]{display:block!important;visibility:hidden}
+#hudgear{background:#f4f7fb;color:#10151f;border-radius:5px;font:800 24px var(--f);line-height:1.35;text-shadow:none}
+#hudgear.reverse{background:#ffb020}
+#hudspeed{font:italic 700 40px var(--f);line-height:1;font-variant-numeric:tabular-nums}
+#hudaids span{display:block;font:800 9px var(--f);line-height:1.25;border:1px solid #fff5;border-radius:3px;margin:1px 0;opacity:.45}
+#hudaids span.lit{opacity:1;color:#ffc23c;border-color:#ffc23c}
+#hudrpm{grid-column:2/5;height:5px;background:#ffffff30;border-radius:3px;overflow:hidden;box-shadow:0 0 6px #0006}
+#hudrpm i{display:block;height:100%;width:0;background:linear-gradient(90deg,#46d4ff,#fff);transition:width .1s linear}
+#hudrpm i.hot{background:#ff3b30}
+body.hud2 #progress:not([hidden]){display:block;font:700 13px var(--f)}
+
+/* race time and standings at the top right */
+body.hud2 #racebar{left:auto;right:max(10px,env(safe-area-inset-right,0px));top:5px;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;text-align:right;line-height:1.05}
+body.hud2 #racebar b{display:block;font:italic 700 28px var(--f)}
+body.hud2 #racebar small{font-size:11px;opacity:.85}
+body.hud2 #board{top:60px;padding:3px 0;min-width:150px;white-space:normal;line-height:1.35;border-radius:6px}
+#board div{display:flex;justify-content:space-between;gap:12px;padding:0 8px;white-space:nowrap}
+#board div.me{background:#f4f7fbdd;color:#10151f;text-shadow:none}
+
+/* next bend and next checkpoint */
+body.hud2 #turnsign:not([hidden]){display:flex;flex-direction:column;align-items:center;position:fixed;left:50%;transform:translateX(-50%);top:54px;pointer-events:none;font:italic 700 14px var(--f);text-shadow:0 1px 4px #000}
+body.hud2.menu #turnsign,body.hud2.menu #next{display:none}
+#turnsign svg{width:30px;height:30px;background:#1f7bffd9;border:2px solid #fff;border-radius:50%;box-sizing:border-box;padding:3px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#turnsign.left svg{transform:scaleX(-1)}
+body.hud2 #next:not([hidden]){display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:6px;white-space:nowrap;font:600 14px var(--f);text-shadow:0 1px 4px #000;pointer-events:none}
+body.hud2 #msg{top:auto;bottom:28px}
+body.hud2.cockpit #msg{top:auto}
+
+/* steering arrows, bottom left */
+body.hud2 #arrows{display:flex;position:fixed;left:max(22px,env(safe-area-inset-left,0px));bottom:14px;gap:16px;touch-action:none}
+body.hud2.menu #arrows{display:none}
+#arrows div{width:clamp(70px,26vh,108px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--frost);border:1px solid var(--edge);box-shadow:inset 0 1px 0 #ffffff26,0 4px 14px #0004;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+#arrows div.on{background:#ffffff55;border-color:#fff}
+#arrows svg{width:42%;height:42%;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 1px 3px #000a)}
+
+/* tall pedals, bottom right */
+body.hud2 #pedals{grid-template-columns:repeat(2,clamp(62px,9vw,88px));grid-template-rows:auto clamp(36px,14vh,56px) clamp(64px,26vh,108px);gap:8px;right:max(14px,env(safe-area-inset-right,0px));bottom:10px;align-items:stretch}
+body.hud2 #down{grid-area:1/1}body.hud2 #up{grid-area:1/2}
+body.hud2.auto :is(#up,#down){display:none}
+body.hud2 #hand{grid-area:2/1}
+body.hud2 #brake{grid-area:3/1}
+body.hud2 #gas{grid-area:2/2/4/3}
+body.hud2 #pedals :is(#gas,#brake){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px}
+body.hud2 #gas::before,body.hud2 #brake::before{content:"";width:34px;height:34px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+body.hud2 #gas{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7-6 7 6M5 15l7-6 7 6M5 21l7-6 7 6'/%3E%3C/svg%3E")}
+body.hud2 #brake{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 6h14M5 12h14M5 18h14'/%3E%3C/svg%3E")}
+body.hud2.menu #pedals{display:none}
+
+@media (max-height:340px){
+ body.hud2 #hudspeed{font-size:32px}
+ body.hud2 #gas::before,body.hud2 #brake::before{width:24px;height:24px}
+ body.hud2 #pedals{grid-template-rows:auto 34px 62px;gap:6px;bottom:6px}
+ body.hud2 #board{top:51px;font-size:11px;line-height:13px;padding:1px 0}
+ body.hud2 #racebar b{font-size:22px}
+}
