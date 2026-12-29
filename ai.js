@@ -4,20 +4,20 @@ import { createDamage, impact } from '../car/damage.js';
 import { dent } from '../car/dents.js';
 
 /* A rival driver only presses the controls; the car itself runs the same stepVehicle() as the player's. */
-const LEVELS = { Easy: 0.6, Medium: 0.78, Hard: 0.92 };
+const LEVELS = { Easy: 0.6, Medium: 0.78, Hard: 0.92, Traffic: 0.35 };
 function createRivalDriver(track, i) {
   const r = { i, run: 0, lane: i % 2 ? 3 : -3, at: 0, v: 0, mistake: 0, finish: 0, stuck: 0 };
   r.drive = (dt, car, p, q, others, level) => {
     const n = track.count, a = track.samples[r.at], g = LEVELS[level] * (1 - i * 0.03) * (r.mistake > 0 ? 1.25 : 1);
     const v = Math.max(0, car.speed); r.v = v;
-    let want = 90;
+    let want = level === 'Traffic' ? 19 + i * 2 : 90;          // traffic cruises at about 70-85 km/h
     for (let k = 0; k < 40; k++) {
       const s = track.samples[(r.at + k) % n], c = Math.abs(s.curve), grip = g * (s.snow ? 0.5 : 1);
       if (c > 0.002) want = Math.min(want, Math.sqrt(grip * 9.81 / c + 2 * grip * 7 * Math.max(0, k - 2) * track.spacing));
     }
-    let aim = a.curve ? Math.sign(a.curve) * 1.8 : (i - 1) * 2;
+    let aim = level === 'Traffic' ? -3 : a.curve ? Math.sign(a.curve) * 1.8 : (i - 1) * 2;
     for (const o of others) {
-      const gap = o.run - r.run;
+      const gap = (((o.run - r.run) % track.total) + track.total * 1.5) % track.total - track.total / 2;
       if (o !== r && gap < -3 && gap > -12) aim = o.lane * 0.6;            // defend against a car behind
       if (o === r || gap <= 0 || gap > 18 || Math.abs(o.lane - r.lane) > 2.6) continue;
       aim = o.lane > 0 ? o.lane - 3.4 : o.lane + 3.4;
@@ -151,6 +151,15 @@ function createRivals(physics, scene, track, spec) {
         const x = i % 2 ? 3 : -3, z = [9, -8, -16][i];
         put(c, x, z, 0); c.driver.at = track.nearest(x, z).index; c.driver.run = z;
         return c;
+      });
+    },
+    /* free drive: the same cars, spread along the road ahead of the player in the right-hand lane */
+    cruise(visual, others, from) {
+      this.grid(visual, others);
+      cars.forEach((c, i) => {
+        const at = (from + 30 + i * 45) % track.count, a = track.samples[at];
+        put(c, a.x - a.lx * 3, a.z - a.lz * 3, a.yaw);
+        Object.assign(c.driver, { at, lane: -3, run: (30 + i * 45) * track.spacing });
       });
     },
     /* call before world.step() */
