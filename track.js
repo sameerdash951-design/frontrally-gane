@@ -1,7 +1,8 @@
 
 
 /* track.js: the circuit as plain data (no library imports, so it can be tested). */
-const POINTS = [[0, -40], [0, 60], [0, 150], [40, 218], [120, 232], [190, 190], [180, 112], [112, 72], [128, 4], [192, -55], [160, -128], [65, -142], [12, -105]];
+import { map } from './maps.js';
+const POINTS = map.points;
 const ROAD_HALF = 6;
 const PAD = { x: -60, z: 20, half: 32 };                 // proving ground west of the start
 
@@ -32,7 +33,7 @@ function createTrack(spacing = 4) {
   samples.forEach((p, k) => {                                   // signed curvature, + bends left
     const a = samples[(k + count - 2) % count], b = samples[(k + 2) % count];
     p.curve = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) / (4 * total / count);
-    p.snow = k / count > 0.52 && k / count < 0.74;              // one snow-covered section
+    p.snow = !!map.snow && k / count > map.snow[0] && k / count < map.snow[1];
   });
   function nearest(x, z) {
     let best = 0, dist = Infinity;
