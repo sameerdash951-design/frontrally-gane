@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="./style.css"></head><body>
+<title>Frostline Porsche test drive</title>
+<meta name="claude:search" content="A landscape 3D rally driving game with a Porsche 911 GT3 RS. Three-lap time trial on a snowy mountain circuit, cockpit and chase cameras, proving ground, steering wheel, pedals, gears, damage and engine sound.">
+<canvas id="gl" aria-label="3D driving view"></canvas>
+<div class="panel" id="info"><div id="carname">Test rig · GT3 RS handling</div><div><span id="fps">0</span> fps</div>
+ <div id="sus" aria-label="Suspension compression"><span><i id="sus0"></i></span><span><i id="sus1"></i></span><span><i id="sus2"></i></span><span><i id="sus3"></i></span></div>
+ <div id="health">No damage</div>
+ <div id="aidlights"><span id="abs">ABS</span><span id="tc">TC</span><span id="esc">ESC</span></div></div>
+<div id="top"><div id="quick"><button id="race">Start race</button><button id="cam">Camera</button><button id="menu" aria-expanded="false">Menu</button></div><div id="items" hidden><button id="layout">Layout: Racing</button><button id="rivals">Rivals: Medium</button><button id="gbtn">Garage</button><button id="quality">Graphics: High</button><button id="load">Load car (GLB)</button><button id="flip" hidden>Turn model round</button><button id="auto">Auto</button><button id="aids">Aids on</button><button id="reset">Reset</button><button id="full">Fullscreen</button><button id="sound">Sound on</button><button id="dmg">Damage: Full</button><button id="repair">Repair</button></div></div>
+<input type="file" id="file" accept=".glb,model/gltf-binary" hidden>
+<div id="msg" role="status"></div>
+<div id="hudtop"><span id="progress" hidden></span><span id="hudgear">1</span><span id="hudspeed">0</span><span id="hudaids"><span id="habs">ABS</span><span id="htc">TC</span><span id="hesc">ESC</span></span><div id="hudrpm"><i></i></div></div>
+<div id="turnsign" hidden><svg viewBox="0 0 24 24" aria-label="Bend ahead"><path d="M7 20v-7a4 4 0 014-4h6M13 5l4 4-4 4"/></svg><span></span></div>
+<div id="next" hidden></div>
+<div class="panel" id="racebar" hidden></div><div class="panel" id="board" hidden></div>
+<canvas id="map" width="200" height="200" aria-label="Track map"></canvas>
+<div id="results" hidden><h2>Race finished</h2><div id="total"></div><div id="laps"></div><div><button id="again">Race again</button> <button id="free">Free drive</button></div></div>
+<div id="credit">Model: <a href="https://sketchfab.com/3d-models/porsche-gt3-rs-e738eae819c34d19a31dd066c45e0f3d" target="_blank">Porsche GT3 RS</a> by <a href="https://sketchfab.com/BlackSnow02" target="_blank">Black Snow</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>. Adapted for this game.</div>
+<div class="panel" id="dash"><canvas id="speedo" role="img" aria-label="Speedometer, rev counter and gear"></canvas><span id="spd">0</span> km/h<span id="gear">1</span><div id="track"><div id="bar"></div></div><span id="rpm">950</span> rpm</div>
+<div id="wheelbox" aria-label="Steering wheel"><svg viewBox="-100 -100 200 200"><g id="wheelg">
+ <circle r="86" fill="none" stroke="#10151f" stroke-width="22"/><circle r="97" fill="none" stroke="#fff5" stroke-width="1.5"/>
+ <path d="M-10-97h20v22h-20z" fill="#ff5a2c"/><path d="M-78-6L-26-16H26L78-6V12L26 20L13 76H-13L-26 20L-78 12Z" fill="#232c3d" stroke="#8fa3c4" stroke-width="2"/>
+ <circle r="23" fill="#10151f" stroke="#ff5a2c" stroke-width="3"/></g></svg></div>
+<div id="arrows"><div id="steerl" role="button" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></div><div id="steerr" role="button" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></div></div>
+<div id="pedals"><button id="down">Shift −</button><button id="up">Shift +</button><button id="hand">Hand<br>brake</button><button id="gas">Gas</button><button id="brake">Brake</button></div>
+<div class="screen" id="boot">Loading Three.js and Rapier. This needs an internet connection.</div>
+<div class="screen" id="turn">Turn your phone sideways to drive.</div>
+<script>
+window.showError=m=>{const b=document.getElementById('boot');b.hidden=false;b.textContent='The game could not start: '+m+'. Send a screenshot of this screen.'};
+addEventListener('error',e=>{if(!window.frostline)showError(e.message||'a library did not download')},true);
+addEventListener('unhandledrejection',e=>{if(!window.frostline)showError(String(e.reason))});
+</script>
+<script>
+/* every file sits in one folder on this site, so point the car download there */
+const realFetch = window.fetch.bind(window);
+window.fetch = (url, opts) => realFetch(String(url).includes('porsche-911-gt3rs.glb') ? new URL('./porsche-911-gt3rs.glb', document.baseURI).href : url, opts);
+</script>
+<script type="importmap">
+{
+ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/rapier.es.js",
+  "./car/vehicleModels.js": "./vehicleModels.js",
+  "./car/vehicle.js": "./vehicle.js",
+  "./car/damage.js": "./damage.js",
+  "./game/track.js": "./track.js",
+  "./car/audio.js": "./audio.js",
+  "./car/dents.js": "./dents.js",
+  "./game/race.js": "./race.js",
+  "./game/ai.js": "./ai.js",
+  "./game/garage.js": "./garage.js",
+  "./game/physics.js": "./physics.js",
+  "/renderer.js": "./renderer.js",
+  "/ui.js": "./ui.js",
+  "/car/vehicle.js": "./vehicle.js",
+  "/car/damage.js": "./damage.js",
+  "/car/dents.js": "./dents.js"
+ }
+}
+</script>
+<script type="module" src="./main.js"></script>
+
+
+<link rel="stylesheet" href="./menu.css">
+<link rel="stylesheet" href="./frost.css">
+<link rel="stylesheet" href="./hud.css">
+<link rel="stylesheet" href="./pc.css">
+<script src="./menu.js" defer></script>
+</body></html>

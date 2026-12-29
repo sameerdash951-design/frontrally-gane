@@ -1,0 +1,28 @@
+/* pc.css: pause screen, desktop layout and the bend indicator under the minimap. Loaded after hud.css. */
+#keyhint{display:none}
+#pausebtn{display:inline-block}
+#pause{position:fixed;inset:0;z-index:8;background:#050a14b8;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#pause>div{display:flex;flex-direction:column;gap:8px;text-align:center;max-width:520px;max-height:100%;overflow:auto;background:#162032f2;border:1px solid #ffffff47;border-radius:12px;padding:16px 24px}
+#pause h2{margin:0}#pause button{min-height:36px;cursor:pointer}#pause p{margin:4px 0 0;font-size:12px;opacity:.8}
+body:not(.pc) #pause p{display:none}
+
+/* the bend indicator sits directly below the minimap, as wide as the map */
+body.hud2{--map:clamp(80px,30vh,130px)}
+body.hud2 #map{width:var(--map);height:var(--map)}
+body.hud2 #top{left:calc(max(12px,env(safe-area-inset-left,0px)) + var(--map) + 10px)}
+body.hud2 #turnsign:not([hidden]){flex-direction:row;justify-content:center;gap:7px;transform:none;box-sizing:border-box;
+ left:max(12px,env(safe-area-inset-left,0px));top:calc(8px + var(--map) + 6px);width:calc(var(--map) + 2px);height:32px;
+ background:#0a1322a8;border:1px solid #ffffff47;border-radius:16px}
+body.hud2 #turnsign svg{width:24px;height:24px;padding:2px;flex:none}
+body.hud2 #board{top:calc(8px + var(--map) + 52px)}
+body.hud2.paused #turnsign{display:none}
+
+/* computer: no touch controls, keys shown instead */
+body.pc :is(#wheelbox,#arrows,#pedals,#turn){display:none!important}
+body.pc button{cursor:pointer}
+body.pc #dash#dash{right:max(12px,env(safe-area-inset-right,0px))}
+body.pc #keyhint{display:block;position:fixed;left:12px;bottom:6px;max-width:calc(100% - 240px);font-size:12px;opacity:.7;text-shadow:0 1px 3px #000;pointer-events:none}
+body.pc.menu #keyhint,body.pc.garage #keyhint,body.pc.paused #keyhint{display:none}
+body.pc #credit{bottom:44px}
+body.pc.hud2{--map:clamp(100px,22vh,190px)}
+#page .controls h3{margin:10px 0 4px}
